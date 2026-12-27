@@ -14,9 +14,7 @@ function WhenNear({ children }) {
   const ref = useRef(),
     [near, setNear] = useState(false);
   useEffect(() => {
-    const io = new IntersectionObserver(([e]) => setNear(e.isIntersecting), {
-      rootMargin: "60% 0px",
-    });
+   const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); io.disconnect() } }, { rootMargin: '60% 0px' })
     io.observe(ref.current);
     return () => io.disconnect();
   }, []);

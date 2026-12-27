@@ -17,6 +17,6 @@ export default function Contact() {
       <div className="pointer-events-none absolute inset-y-0 left-0 z-20 flex w-full items-end px-6 pb-20 lg:w-1/2 lg:items-center lg:pb-0 lg:pl-[8vw]">
         <ContactLeft />
       </div>
-    </section>
+    </section>    
   )
 }
