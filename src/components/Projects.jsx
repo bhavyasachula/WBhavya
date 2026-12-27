@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { gsap, still } from '../lib'
+import { gsap, still, lite } from '../lib'
 import { projects, projectLabels as label } from '../data/projects'
 
 // Round button with rotating text
@@ -20,6 +20,7 @@ function Card({ p, i }) {
   return (
     <article className={'p t' + (i % 3)} style={{ '--step': Math.min(i, 3), '--len': longest }}>
       {[0, 1, 2].map(r => <div key={r} className={'echo e' + r} aria-hidden="true">{(p.name + ' ✶ ').repeat(6)}</div>)}
+      <i className="shade" aria-hidden="true" />
       <span className="num">{String(i + 1).padStart(2, '0')}</span>
       <h3 aria-label={p.name}>
         {words.map((w, k) => <span key={k} className="word" aria-hidden="true">{[...w].map((ch, j) => <b key={j} style={{ '--n': n++ }}>{ch}</b>)}</span>)}
@@ -36,12 +37,21 @@ export default function Projects() {
   const ref = useRef()
   useEffect(() => {
     if (still) return
+    if (lite) {
+      // no scroll-linked work on phones: letters play once in CSS when their card appears
+      const seen = new IntersectionObserver(list => list.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target) } }), { threshold: .25 })
+      ref.current.querySelectorAll('.p').forEach(card => { card.classList.add('wait'); seen.observe(card) })
+      return () => seen.disconnect()
+    }
     const ctx = gsap.context(() => {
       const cards = gsap.utils.toArray('.p')
       cards.forEach((card, i) => {
         // dim with an overlay (opacity) instead of a CSS filter, which was repainting every frame
-        if (cards[i + 1]) gsap.to(card, { '--dim': .45, scale: .93, transformOrigin: '50% 0', ease: 'none',
-          scrollTrigger: { trigger: cards[i + 1], start: 'top bottom', end: 'top 100px', scrub: true } })
+        if (cards[i + 1]) {
+          const st = { trigger: cards[i + 1], start: 'top bottom', end: 'top 100px', scrub: true }
+          gsap.to(card, { scale: .93, transformOrigin: '50% 0', ease: 'none', scrollTrigger: st })
+          gsap.to(card.querySelector('.shade'), { opacity: .45, ease: 'none', scrollTrigger: { ...st } })
+        }
         card.querySelectorAll('.echo').forEach((row, r) => gsap.fromTo(row, { xPercent: r % 2 ? -30 : 0 },
           { xPercent: r % 2 ? 0 : -30, ease: 'none', scrollTrigger: { trigger: card, start: 'top bottom', end: 'bottom top', scrub: true } }))
         gsap.from(card.querySelectorAll('h3 b'), { yPercent: 115, rotate: 12, stagger: .035, duration: .8, ease: 'back.out(1.6)',

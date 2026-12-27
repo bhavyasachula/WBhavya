@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js'
-import { gsap, still } from '../lib'
+import { gsap, still, lite } from '../lib'
 import { content } from '../data/content'
 const { name, bands } = content.hero
 
@@ -10,7 +10,7 @@ export default function Hero() {
 
   // ribbons drift on their own, then speed up and reverse with your scroll
   useEffect(() => {
-    if (still) return
+    if (still || lite) return // phones use a CSS animation for the ribbons, which cannot stutter
     const strips = [...root.current.querySelectorAll('.rib > div')]
     let off = 0, dir = -1, last = scrollY
     let widths = []
@@ -80,9 +80,10 @@ export default function Hero() {
 
     let w = 0, h = 0, H = 1, W = 1
     const layout = () => {
+      if (w === c.clientWidth && h === c.clientHeight && sheet.material.map) return
       w = c.clientWidth; h = c.clientHeight
       const dpr = Math.min(devicePixelRatio, w <= 760 ? 1.25 : 1.5)
-      r.transmissionResolutionScale = 1
+      r.transmissionResolutionScale = lite ? 0.5 : 1
       r.setPixelRatio(dpr); r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix()
       H = 24 * Math.tan(17.5 * Math.PI / 180); W = H * cam.aspect
       const depth = (12 - sheet.position.z) / 12
@@ -100,7 +101,7 @@ export default function Hero() {
       const t = new THREE.CanvasTexture(paper); t.colorSpace = THREE.SRGBColorSpace
       sheet.material.map = t; sheet.material.needsUpdate = true
     }
-    document.fonts.ready.then(layout)
+    document.fonts.ready.then(() => { w = 0; layout() })
     const watch = new ResizeObserver(layout); watch.observe(c)
 
     let px = null, py = 0, kind = 0, pop = 0, start = null, raf
@@ -110,8 +111,14 @@ export default function Hero() {
     const leave = () => { px = null }
     header.addEventListener('pointermove', move); c.addEventListener('pointerdown', down); c.addEventListener('pointerup', up); header.addEventListener('pointerleave', leave)
 
+    // on phones: 30 frames a second, and no drawing at all while the page is scrolling
+    let scrolledAt = 0, drawnAt = 0
+    const onScroll = () => { scrolledAt = performance.now() }
+    addEventListener('scroll', onScroll, { passive: true })
     const draw = t => {
       raf = requestAnimationFrame(draw)
+      if (lite && (t - scrolledAt < 180 || t - drawnAt < 32)) return
+      drawnAt = t
       if (scrollY > h * 0.85 || !w || document.documentElement.classList.contains('locked')) return
       const T = still ? 0 : t / 1000, mob = w <= 760
       // rests over the lower line of the name, follows your pointer when you're there
@@ -129,7 +136,7 @@ export default function Hero() {
     }
     raf = requestAnimationFrame(draw)
     return () => {
-      cancelAnimationFrame(raf); watch.disconnect()
+      cancelAnimationFrame(raf); watch.disconnect(); removeEventListener('scroll', onScroll)
       header.removeEventListener('pointermove', move); c.removeEventListener('pointerdown', down); c.removeEventListener('pointerup', up); header.removeEventListener('pointerleave', leave)
       r.dispose()
     }
@@ -139,7 +146,7 @@ export default function Hero() {
     <header ref={root}>
       <h1>{name.map(n => <span key={n}>{n}</span>)}</h1>
       <canvas ref={canvas} aria-hidden="true" />
-      {bands.map((t, i) => <div key={t} className={'rib ' + 'ab'[i]} aria-hidden="true"><div>{t.repeat(8)}</div></div>)}
+      {bands.map((t, i) => <div key={t} className={'rib ' + 'ab'[i]} aria-hidden="true"><div>{t.repeat(lite ? 4 : 8)}</div></div>)}
     </header>
   )
 }

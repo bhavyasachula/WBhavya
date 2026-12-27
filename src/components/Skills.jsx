@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { gsap, still } from '../lib'
+import { gsap, still, lite } from '../lib'
 import { content } from '../data/content'
 const { title, layers } = content.skills
 
 const Logo = ({ icon, name }) => {
   if (icon?.img) return <img src={icon.img} alt="" />
-  if (icon) return <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon.path} /></svg>
+  if (icon) return <svg viewBox={icon.box || '0 0 24 24'} aria-hidden="true"><path d={icon.path} /></svg>
   return <em aria-hidden="true">{name.slice(0, 2)}</em>
 }
 
@@ -21,7 +21,7 @@ export default function Skills() {
   }, [touched])
   useEffect(() => {
     const ctx = gsap.context(() => {
-      gsap.fromTo('.iso', { '--gap': still ? '74px' : '14px' }, { '--gap': '74px', ease: 'none', scrollTrigger: { trigger: '.stack', start: 'top 90%', end: 'top 45%', scrub: true } })
+      if (!lite) gsap.fromTo('.iso', { '--gap': still || lite ? '74px' : '14px' }, { '--gap': '74px', ease: 'none', scrollTrigger: { trigger: '.stack', start: 'top 90%', end: 'top 45%', scrub: true } })
     }, ref)
     return () => ctx.revert()
   }, [])
