@@ -5,7 +5,7 @@
 export const projectLabels = { title: 'Projects', demo: 'Live demo', code: 'Code' }
 
 export const projects = [
-   { name: 'Invoice Dispatcher', demo: 'https://flowchat.streamlit.app/', code: 'https://github.com/bhavyasachula' },
+   { name: 'Invoice Dispatcher', demo: 'https://flowchat.streamlit.app/', code: 'https://github.com/bhavyasachula/AgenticInvoiceDispatcher' },
   { name: 'FinSights', demo: '', code: 'https://github.com/bhavyasachula/finSights' },
-  { name: 'Expense Tracker', demo: '', code: 'https://github.com/bhavyasachula' },
+  { name: 'Expense Tracker', demo: '', code: 'https://github.com/bhavyasachula/Mcp_remote_Server' },
 ]

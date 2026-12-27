@@ -183,7 +183,7 @@ export default function ContactLeft({
 
   return (
     <div
-      className={`pointer-events-auto w-full max-w-[420px] text-white ${className}`}
+      className={`pointer-events-auto select-none w-full max-w-[420px] text-white ${className}`}
       style={{ fontFamily: FONT, textShadow: "0 1px 8px rgba(0,0,0,.9)" }}
     >
       <style>{`
@@ -225,7 +225,7 @@ export default function ContactLeft({
       </p>
 
       <p
-        className="m-0 mt-7 select-all text-[clamp(20px,2.4vw,32px)] font-bold leading-[1.2] tracking-[0.02em]"
+        className="m-0 mt-7 text-[clamp(20px,2.4vw,32px)] font-bold leading-[1.2] tracking-[0.02em]"
         aria-label={email}
       >
         {user}
