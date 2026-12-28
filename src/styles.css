@@ -488,7 +488,7 @@
     background: var(--line);
   }
   .fill {
-    background: var(--blue);
+    background: #ff4f9a;
     transform-origin: top;
     z-index: 1;
   }

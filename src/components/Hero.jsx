@@ -78,7 +78,7 @@ export default function Hero() {
     const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(soft), transparent: true, depthWrite: false, toneMapped: false }))
     scene.add(shadow)
 
-    let w = 0, h = 0, H = 1, W = 1
+    let w = 0, h = 0, H = 1, W = 1, middle = 0
     const layout = () => {
       if (w === c.clientWidth && h === c.clientHeight && sheet.material.map) return
       w = c.clientWidth; h = c.clientHeight
@@ -90,13 +90,20 @@ export default function Hero() {
       sheet.scale.set(W * depth, H * depth, 1)
       paper.width = w * dpr; paper.height = h * dpr; ink.scale(dpr, dpr)
       ink.fillStyle = '#fff'; ink.fillRect(0, 0, w, h)
-      const base = header.getBoundingClientRect()
-      header.querySelectorAll('h1 span').forEach(span => {
-        const b = span.getBoundingClientRect(), s = getComputedStyle(span)
-        ink.font = `${s.fontSize} Anton`; ink.letterSpacing = s.letterSpacing; ink.fillStyle = '#1c1d20'
-        ink.textAlign = 'center'; ink.textBaseline = 'middle'
-        ink.fillText(span.textContent, b.left - base.left + b.width / 2, b.top - base.top + b.height / 2)
+      // poster lockup: the name fills everything between the nav and the ribbons, on any screen
+      const base = header.getBoundingClientRect(), pad = Math.max(16, w * 0.035), wide = w - pad * 2
+      const top = 92, bottom = Math.min(...[...header.querySelectorAll('.rib')].map(el => el.getBoundingClientRect().top - base.top)) - 14
+      const gap = Math.max(10, h * 0.018), rowH = (bottom - top - gap * (name.length - 1)) / name.length
+      ink.font = '200px Anton'; ink.textBaseline = 'alphabetic'; ink.textAlign = 'left'; ink.fillStyle = '#1c1d20'
+      const sizes = name.map(word => { const m = ink.measureText(word); return { word, width: m.width, left: m.actualBoundingBoxLeft, asc: m.actualBoundingBoxAscent } })
+      const rows = sizes.map(z => { const sx = wide / z.width, sy = Math.min(rowH / z.asc, sx * 2.6); return { ...z, sx, sy, tall: z.asc * sy } })
+      const total = rows.reduce((t, r) => t + r.tall, 0) + gap * (rows.length - 1)
+      let y = top + Math.max(0, bottom - top - total) / 2
+      rows.forEach(r => {
+        ink.save(); ink.translate(pad, y + r.tall); ink.scale(r.sx, r.sy); ink.fillText(r.word, r.left, 0); ink.restore()
+        y += r.tall + gap
       })
+      middle = (top + bottom) / 2
       sheet.material.map?.dispose()
       const t = new THREE.CanvasTexture(paper); t.colorSpace = THREE.SRGBColorSpace
       sheet.material.map = t; sheet.material.needsUpdate = true
@@ -121,14 +128,13 @@ export default function Hero() {
       drawnAt = t
       if (scrollY > h * 0.85 || !w || document.documentElement.classList.contains('locked')) return
       const T = still ? 0 : t / 1000, mob = w <= 760
-      // rests over the lower line of the name, follows your pointer when you're there
-      const rest = header.querySelectorAll('h1 span')[1], hb = header.getBoundingClientRect(), rb = rest.getBoundingClientRect()
-      const ry = 0.5 - (rb.top + rb.height * 0.5 - hb.top) / h
-      const tx = px === null ? Math.sin(T * 0.5) * W * (mob ? 0.25 : 0.16) : px * W
+      // rests in the middle of the name, follows your pointer when you're there
+      const ry = 0.5 - middle / h
+      const tx = px === null ? Math.sin(T * 0.5) * W * (mob ? 0.14 : 0.16) : px * W
       const ty = px === null ? ry * H + Math.sin(T * 0.8) * 0.25 : py * H
       gem.position.x += (tx - gem.position.x) * 0.07; gem.position.y += (ty - gem.position.y) * 0.07
       pop *= 0.9
-      gem.scale.setScalar((mob ? Math.min(W * 0.18, H * 0.1) : Math.min(W * 0.085, H * 0.15)) * (1 + pop * 0.25))
+      gem.scale.setScalar((mob ? Math.min(W * 0.22, H * 0.11) : Math.min(W * 0.1, H * 0.18)) * (1 + pop * 0.25))
       gem.rotation.set(0.35 + Math.sin(T * 0.6) * 0.15, T * 0.35 + (tx - gem.position.x) * 0.3 + pop * 2, Math.sin(T * 0.4) * 0.3)
       const size = gem.scale.x
       shadow.position.set(gem.position.x, gem.position.y - size * 1.55, -1.2); shadow.scale.set(size * 2.6, size * 0.55, 1)

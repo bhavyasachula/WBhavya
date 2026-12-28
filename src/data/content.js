@@ -34,8 +34,9 @@ export const content = {
       ["Skills", "skills"],
       ["Certificates", "certs"],
       ["Contact", "contact"],
+      ["Contributions","contri"]
     ],
-    menuColors: ["#ff8cc6", "#c9a7ff", "#fbf7fd", "#ffb3d4", "#b98cf0"],
+    menuColors: ["#ff8cc6", "#c9a7ff", "#fbf7fd", "#ffb3d4", "#b98cf0","#6c2bee"],
   },
   loader: { ticker: "Welcome to the portfolio of Bhavya Sachula • " },
   hero: {

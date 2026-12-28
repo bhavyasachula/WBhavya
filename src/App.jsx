@@ -7,6 +7,7 @@ import About from "./components/About";
 import Skills from "./components/Skills";
 import Certificates from "./components/Certificates";
 import Contact from "./components/contact/Contact";
+import GithubActivity from "./components/GithubActivity";
 import { ScrollTrigger } from "./lib";
 
 // The star field and chrome rings only run while you're near them, which removes most of the lag
@@ -38,6 +39,7 @@ export default function App() {
         <About />
         <Projects />
         <Skills />
+        <GithubActivity/>
         <Certificates />
       </main>
       <WhenNear>
