@@ -28,13 +28,13 @@ import {
 export const content = {
   nav: {
     home: "Home",
-    links: [
-      ["Projects", "work"],
+links: [
       ["About", "about"],
+      ["Projects", "work"],
       ["Skills", "skills"],
+      ["Contributions", "contributions"],
       ["Certificates", "certs"],
       ["Contact", "contact"],
-      ["Contributions","contri"]
     ],
     menuColors: ["#ff8cc6", "#c9a7ff", "#fbf7fd", "#ffb3d4", "#b98cf0","#6c2bee"],
   },

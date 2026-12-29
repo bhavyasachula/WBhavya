@@ -160,60 +160,54 @@ export default function GithubActivity() {
   }, []);
 
   return (
-    
-     
-    <section id="activity" className="activity-section" ref={sectionRef}>
-    <h2 style={{alignSelf: "flex-start", textAlign: "left"}}>
-      <strong>
-        CONTRIBUTIONS</strong>
-      </h2>
-      <div className="activity-graph-wrap">
-
-
-        <div className="github-activity">
-          <div className="github-activity-inner" ref={graphRef}>
-            <GitHubContributionGraph
-              username={USER}
-              theme={{
-                bgColor: "transparent",
-                textColor: "#000000",
-                inactiveTextColor: "#000000",
-                cellLevel0: "#281526",
-                cellLevel1: "#4f0f40",
-                cellLevel2: "#88236f",
-                cellLevel3: "#b62d8d",
-                cellLevel4: "#fb44b8",
-                cellSize: CELL,
-                cellGap: GAP,
-                cellRadius: 5,
-                cellBorderColor: "transparent",
-                cellOutlineColor: "transparent",
-                borderColor: "transparent",
-                borderWidth: 0,
-                cardPadding: 0,
-                cardPaddingBlock: 0,
-                cardRadius: 0,
-                canvasPaddingTop: 4,
-                canvasMarginInline: 0,
-                fontFamily: "Inter, sans-serif",
-              }}
-              showHeader={false}
-              showFooter={false}
-              showThumbnail={false}
-              showMonthLabels={true}
-              showWeekdayLabels={true}
-              showTooltips={true}
-            />
+    <section id="contributions" className="activity-section" ref={sectionRef}>
+      <h2>Contributions</h2>
+      <div className="activity-body">
+        <div className="activity-graph-wrap">
+          <div className="github-activity">
+            <div className="github-activity-inner" ref={graphRef}>
+              <GitHubContributionGraph
+                username={USER}
+                theme={{
+                  bgColor: "transparent",
+                  textColor: "#000000",
+                  inactiveTextColor: "#000000",
+                  cellLevel0: "#281526",
+                  cellLevel1: "#4f0f40",
+                  cellLevel2: "#88236f",
+                  cellLevel3: "#b62d8d",
+                  cellLevel4: "#fb44b8",
+                  cellSize: CELL,
+                  cellGap: GAP,
+                  cellRadius: 5,
+                  cellBorderColor: "transparent",
+                  cellOutlineColor: "transparent",
+                  borderColor: "transparent",
+                  borderWidth: 0,
+                  cardPadding: 0,
+                  cardPaddingBlock: 0,
+                  cardRadius: 0,
+                  canvasPaddingTop: 4,
+                  canvasMarginInline: 0,
+                  fontFamily: "Inter, sans-serif",
+                }}
+                showHeader={false}
+                showFooter={false}
+                showThumbnail={false}
+                showMonthLabels={true}
+                showWeekdayLabels={true}
+                showTooltips={true}
+              />
+            </div>
           </div>
         </div>
-      </div>
 
-      {total !== null && (
-        <p className="activity-count">
-          <b><CountUp value={total} go={go} /></b> contributions
-        </p>
-      )}
+        {total !== null && (
+          <p className="activity-count">
+            <b><CountUp value={total} go={go} /></b> contributions
+          </p>
+        )}
+      </div>
     </section>
-    
   );
 }

@@ -1,14 +1,15 @@
 @import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Nabla&family=Syne:wght@600&display=swap");
 
 .activity-section {
-  min-height: 100vh;
-  padding: 100px 24px;
+  position: relative;
+}
+
+.activity-body {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  position: relative;
-  overflow: hidden;
+  padding: 24px 0 40px;
   text-align: center;
 }
 
@@ -25,8 +26,8 @@
   align-items: center;
   justify-content: center;
   white-space: nowrap;
-  font-family: "Nabla", monospace; 
-  font-size: clamp(6rem, 22vw, 22rem);
+  font-family: "Nabla", monospace;
+  font-size: clamp(5rem, 14vw, 14rem);
   line-height: 1;
   letter-spacing: 0.05em;
   color: transparent;
@@ -34,7 +35,6 @@
   pointer-events: none;
   user-select: none;
   z-index: 0;
-   font-size: clamp(5rem, 14vw, 14rem);
   transform: translateZ(0);
 }
 
@@ -81,7 +81,6 @@
   margin-right: 6px;
 }
 
-
 @media (max-width: 760px) {
-  .activity-section { padding: 80px 12px; }
+  .activity-body { padding: 8px 0 24px; }
 }
