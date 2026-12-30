@@ -13,7 +13,7 @@ const SHEET_VERT = `
   }
 `
 
-// Renders the exact crisp poster canvas at rest, and runs a physical shockwave + ripple
+// Renders the crisp poster canvas at rest, and runs a physical shockwave + ripple
 // displacement across the text whenever the user clicks to morph the object.
 const SHEET_FRAG = `
   precision highp float;
@@ -57,7 +57,6 @@ const SHEET_FRAG = `
       float env = exp(-(band * band) / (width * width));
       float wave = sin(band * 46.0 - age * 14.0) * env;
 
-      // Secondary trailing ripple slightly behind the main wavefront
       float band2 = dist - max(0.0, radius - 0.11);
       float env2 = exp(-(band2 * band2) / ((width * 0.85) * (width * 0.85)));
       float wave2 = sin(band2 * 52.0 - age * 12.0) * env2 * 0.45;
@@ -65,7 +64,6 @@ const SHEET_FRAG = `
       float totalWave = (wave + wave2) * decay;
       disp += vec2(dir.x / max(uAspect, 0.001), dir.y) * totalWave * 0.036;
 
-      // Subtle monochrome acoustic ring shadow along the wavefront crest
       float crest = exp(-(band * band) / (0.00075 + age * 0.0022)) * decay;
       float crest2 = exp(-(band2 * band2) / (0.0006 + age * 0.0018)) * decay * 0.45;
       ringShade += (crest + crest2);
@@ -73,14 +71,224 @@ const SHEET_FRAG = `
 
     vec2 sampleUv = clamp(uv - disp, 0.001, 0.999);
     vec4 tex = texture2D(uMap, sampleUv);
-
-    // Subtle pressure-ring shading in neutral ink grey (stays clean on white paper)
     tex.rgb = mix(tex.rgb, vec3(0.11, 0.114, 0.125), clamp(ringShade * 0.16, 0.0, 0.22));
 
     gl_FragColor = tex;
     #include <colorspace_fragment>
   }
 `
+
+// Lightweight, version-safe BufferGeometry merger (1 draw call for multi-part sculptures)
+function mergeGeos(list) {
+  const parts = list.map(g => {
+    const ni = g.index ? g.toNonIndexed() : g.clone()
+    if (!ni.getAttribute('normal')) ni.computeVertexNormals()
+    return ni
+  })
+  const totalFloats = parts.reduce((sum, g) => sum + g.getAttribute('position').array.length, 0)
+  const pos = new Float32Array(totalFloats)
+  const norm = new Float32Array(totalFloats)
+  let offset = 0
+  for (const g of parts) {
+    const p = g.getAttribute('position').array
+    const n = g.getAttribute('normal').array
+    pos.set(p, offset)
+    norm.set(n, offset)
+    offset += p.length
+    g.dispose()
+  }
+  const merged = new THREE.BufferGeometry()
+  merged.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+  merged.setAttribute('normal', new THREE.BufferAttribute(norm, 3))
+  return merged
+}
+
+// 1. Brilliant-Cut Diamond
+function makeDiamond() {
+  const pts = [new THREE.Vector3(0, -1.15, 0)]
+  const ring = (count, radius, y, turn = 0) => {
+    for (let i = 0; i < count; i++) {
+      const a = ((i + turn) / count) * Math.PI * 2
+      pts.push(new THREE.Vector3(Math.cos(a) * radius, y, Math.sin(a) * radius))
+    }
+  }
+  ring(8, 0.68, 0.66)
+  ring(8, 1.02, 0.43, 0.5)
+  ring(16, 1.25, 0.16)
+  ring(8, 0.62, -0.55, 0.5)
+  return new ConvexGeometry(pts)
+}
+
+// 2. Championship Glass Trophy (hollow thick-walled chalice, baluster stem, stepped base & twin handles)
+function makeTrophy(latheSegs, handleSegs, tubeRadial) {
+  const profile = [
+    [0.001, -1.04],
+    [0.56,  -1.04],
+    [0.58,  -0.98],
+    [0.56,  -0.88],
+    [0.46,  -0.84],
+    [0.44,  -0.75],
+    [0.28,  -0.68],
+    [0.15,  -0.58],
+    [0.22,  -0.44],
+    [0.13,  -0.30],
+    [0.17,  -0.16],
+    [0.32,  -0.04],
+    [0.49,   0.18],
+    [0.58,   0.48],
+    [0.62,   0.78],
+    [0.68,   0.98],
+    [0.65,   1.04],
+    [0.58,   1.04],
+    [0.54,   0.94],
+    [0.49,   0.62],
+    [0.39,   0.30],
+    [0.21,   0.12],
+    [0.001,  0.08],
+  ].map(([r, y]) => new THREE.Vector2(r, y))
+
+  const chalice = new THREE.LatheGeometry(profile, latheSegs)
+
+  const makeHandle = sign => {
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(sign * 0.58, 0.86, 0),
+      new THREE.Vector3(sign * 0.88, 0.94, 0),
+      new THREE.Vector3(sign * 0.99, 0.66, 0),
+      new THREE.Vector3(sign * 0.84, 0.32, 0),
+      new THREE.Vector3(sign * 0.58, 0.12, 0),
+      new THREE.Vector3(sign * 0.34, 0.06, 0),
+    ])
+    return new THREE.TubeGeometry(curve, handleSegs, 0.068, tubeRadial, false)
+  }
+
+  const handleR = makeHandle(1)
+  const handleL = makeHandle(-1)
+  const out = mergeGeos([chalice, handleR, handleL])
+  chalice.dispose(); handleR.dispose(); handleL.dispose()
+  return out
+}
+
+// 3. Merkaba Star (interlocking dual-tetrahedron 8-point crystal star)
+function makeMerkaba() {
+  const a = new THREE.TetrahedronGeometry(1.18, 0)
+  const b = new THREE.TetrahedronGeometry(1.18, 0)
+  b.rotateY(Math.PI / 2)
+  const out = mergeGeos([a, b])
+  a.dispose(); b.dispose()
+  return out
+}
+
+// 4. Fluted Crystal Hourglass (helically twisted 6-flute optical lens)
+function makeFlutedHourglass(uSegs, vSegs) {
+  const positions = []
+  const indices = []
+  for (let i = 0; i <= uSegs; i++) {
+    const u = (i / uSegs) * Math.PI * 2
+    const cu = Math.cos(u), su = Math.sin(u)
+    for (let j = 0; j <= vSegs; j++) {
+      const v = (j / vSegs) * 2 - 1 // -1 .. 1
+      const y = v * 1.02
+      const baseR = 0.42 + 0.54 * v * v
+      const rad = baseR * (1 + 0.13 * Math.cos(6 * u - v * 2.6))
+      positions.push(rad * cu, y, rad * su)
+    }
+  }
+  const stride = vSegs + 1
+  for (let i = 0; i < uSegs; i++) {
+    for (let j = 0; j < vSegs; j++) {
+      const a = i * stride + j
+      const b = (i + 1) * stride + j
+      const c = (i + 1) * stride + (j + 1)
+      const d = i * stride + (j + 1)
+      indices.push(a, d, b, d, c, b)
+    }
+  }
+  // Watertight bottom & top center caps for clean refraction
+  const botCenter = positions.length / 3
+  positions.push(0, -1.02, 0)
+  const topCenter = positions.length / 3
+  positions.push(0, 1.02, 0)
+  for (let i = 0; i < uSegs; i++) {
+    const b0 = i * stride
+    const b1 = (i + 1) * stride
+    indices.push(botCenter, b0, b1)
+    const t0 = i * stride + vSegs
+    const t1 = (i + 1) * stride + vSegs
+    indices.push(topCenter, t1, t0)
+  }
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+  geo.setIndex(indices)
+  geo.computeVertexNormals()
+  return geo
+}
+
+// 5. Quartz Crystal Cluster (3 angled double-terminated hexagonal crystal spires)
+function makeQuartzCluster() {
+  const spire = (r, halfH, tipH) => {
+    const pts = [new THREE.Vector3(0, halfH + tipH, 0), new THREE.Vector3(0, -(halfH + tipH), 0)]
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2
+      pts.push(new THREE.Vector3(Math.cos(a) * r, halfH, Math.sin(a) * r))
+      pts.push(new THREE.Vector3(Math.cos(a) * r, -halfH, Math.sin(a) * r))
+    }
+    return new ConvexGeometry(pts)
+  }
+  const main = spire(0.42, 0.72, 0.48)
+  const right = spire(0.28, 0.48, 0.34)
+  right.rotateZ(-0.52); right.rotateY(0.4); right.translate(0.46, -0.14, 0.16)
+  const left = spire(0.24, 0.40, 0.30)
+  left.rotateZ(0.64); left.rotateX(0.35); left.translate(-0.44, -0.22, -0.14)
+  const out = mergeGeos([main, right, left])
+  main.dispose(); right.dispose(); left.dispose()
+  return out
+}
+
+// 6. 3D Infinity Loop (continuous sculpted lemniscate glass ribbon)
+function makeInfinityLoop(tubularSegs, radialSegs) {
+  class LemniscateCurve extends THREE.Curve {
+    getPoint(t, target = new THREE.Vector3()) {
+      const a = t * Math.PI * 2
+      return target.set(
+        1.14 * Math.cos(a),
+        0.62 * Math.sin(2 * a),
+        0.36 * Math.sin(a)
+      )
+    }
+  }
+  return new THREE.TubeGeometry(new LemniscateCurve(), tubularSegs, 0.21, radialSegs, true)
+}
+
+// 7. Rippled Liquid Glass Orb (hand-blown Murano pebble with zero pole pinching)
+function makeLiquidOrb(detail) {
+  const geo = new THREE.IcosahedronGeometry(0.96, detail)
+  const pos = geo.getAttribute('position')
+  const v = new THREE.Vector3()
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i)
+    const dir = v.clone().normalize()
+    const disp =
+      1 +
+      0.16 * Math.sin(dir.x * 3.8 + dir.y * 2.2) * Math.cos(dir.z * 3.6 - dir.y * 1.8) +
+      0.08 * Math.cos(dir.y * 4.5)
+    v.copy(dir).multiplyScalar(0.98 * disp)
+    pos.setXYZ(i, v.x, v.y, v.z)
+  }
+  geo.computeVertexNormals()
+  return geo
+}
+
+// 8. Glass Armillary (3 slim interlocking glass rings merged into 1 draw call)
+function makeArmillary(radialSegs, tubularSegs) {
+  const r1 = new THREE.TorusGeometry(0.96, 0.135, radialSegs, tubularSegs)
+  const r2 = new THREE.TorusGeometry(0.92, 0.13, radialSegs, tubularSegs)
+  r2.rotateX(Math.PI / 3); r2.rotateY(Math.PI / 4)
+  const r3 = new THREE.TorusGeometry(0.88, 0.125, radialSegs, tubularSegs)
+  r3.rotateX(-Math.PI / 3); r3.rotateY(-Math.PI / 4)
+  const out = mergeGeos([r1, r2, r3])
+  r1.dispose(); r2.dispose(); r3.dispose()
+  return out
+}
 
 export default function Hero() {
   const root = useRef(), canvas = useRef()
@@ -160,33 +368,33 @@ export default function Hero() {
     const glassFlat = new THREE.MeshPhysicalMaterial({ ...glassOpts, flatShading: true })
     const glassSmooth = new THREE.MeshPhysicalMaterial({ ...glassOpts, flatShading: false })
 
-    // Lightweight, zero-lag sculpted glass objects
-    const pts = [new THREE.Vector3(0, -1.15, 0)]
-    const ring = (count, radius, y, turn = 0) => { for (let i = 0; i < count; i++) { const a = (i + turn) / count * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a) * radius, y, Math.sin(a) * radius)) } }
-    ring(8, 0.68, 0.66)          // table
-    ring(8, 1.02, 0.43, 0.5)     // crown facets
-    ring(16, 1.25, 0.16)         // girdle
-    ring(8, 0.62, -0.55, 0.5)    // pavilion
-    const diamond = new ConvexGeometry(pts)
-    const knot = new THREE.TorusKnotGeometry(0.64, 0.22, lite ? 64 : 96, lite ? 12 : 16, 2, 3)
-    const prism = new THREE.IcosahedronGeometry(1.06, 0)
-    const octa = new THREE.OctahedronGeometry(1.16, 0)
-    const torus = new THREE.TorusGeometry(0.8, 0.38, lite ? 20 : 28, lite ? 48 : 72)
-    const sphere = new THREE.SphereGeometry(1.02, lite ? 28 : 40, lite ? 20 : 28)
+    // 9 sculptural, lightweight glass objects (all pre-built once for zero-lag switching)
+    const diamond = makeDiamond()
+    const trophy = makeTrophy(lite ? 28 : 40, lite ? 20 : 28, lite ? 8 : 10)
+    const merkaba = makeMerkaba()
+    const hourglass = makeFlutedHourglass(lite ? 48 : 72, lite ? 16 : 24)
+    const quartz = makeQuartzCluster()
+    const infinity = makeInfinityLoop(lite ? 60 : 88, lite ? 12 : 16)
+    const liquidOrb = makeLiquidOrb(lite ? 3 : 4)
+    const armillary = makeArmillary(lite ? 12 : 16, lite ? 36 : 52)
+    const knot = new THREE.TorusKnotGeometry(0.64, 0.21, lite ? 64 : 96, lite ? 12 : 16, 2, 3)
 
-    const shapes = [diamond, knot, prism, octa, torus, sphere]
-    const isFaceted = [true, false, true, true, false, false]
+    const shapes = [diamond, trophy, merkaba, hourglass, quartz, infinity, liquidOrb, armillary, knot]
+    const isFaceted = [true, false, true, false, true, false, false, false, false]
     const edgeGeos = [
       new THREE.EdgesGeometry(diamond, 10),
       null,
-      new THREE.EdgesGeometry(prism, 10),
-      new THREE.EdgesGeometry(octa, 10),
+      new THREE.EdgesGeometry(merkaba, 12),
+      null,
+      new THREE.EdgesGeometry(quartz, 12),
+      null,
+      null,
       null,
       null,
     ]
 
     const gem = new THREE.Mesh(diamond, glassFlat); scene.add(gem)
-    // fine grey facet lines on faceted shapes so they read against plain white
+    // fine grey facet lines on faceted crystal shapes so they read cleanly against plain white
     const edgeMat = new THREE.LineBasicMaterial({ color: '#4a4a52', transparent: true, opacity: 0.35 })
     const lines = new THREE.LineSegments(edgeGeos[0], edgeMat); gem.add(lines)
 
@@ -216,7 +424,7 @@ export default function Hero() {
     const shadow = new THREE.Mesh(shadowGeo, shadowMat)
     scene.add(shadow)
 
-    // Pre-warm both glass shaders on the first frame so first click has zero hitch
+    // Pre-warm both glass shaders on load so the very first click has zero hitch
     gem.material = glassSmooth; r.compile(scene, cam); gem.material = glassFlat
 
     let w = 0, h = 0, H = 1, W = 1, middle = 0
@@ -261,12 +469,10 @@ export default function Hero() {
       const tNow = nowSec
       thudAt = tNow
 
-      // Fire backdrop displacement wave ripple from click/gem location
       const slot = rippleUniforms[rippleIdx]
       slot.set(uvX, uvY, tNow, 1.0)
       rippleIdx = (rippleIdx + 1) % rippleUniforms.length
 
-      // Fire primary + trailing 3D shockwave rings centered at the gem
       ringPool[0].start = tNow
       ringPool[0].delay = 0
       ringPool[0].x = gem.position.x
@@ -312,7 +518,6 @@ export default function Hero() {
       const T = still ? 0 : t / 1000, mob = w <= 760
       nowSec = T
 
-      // Update backdrop ripple shader only while a wave is alive (zero GPU cost at rest)
       let anyRipple = 0
       for (let i = 0; i < 3; i++) {
         const slot = rippleUniforms[i]
@@ -331,7 +536,6 @@ export default function Hero() {
       let thudZ = 0, thudSpin = 0, camPunchY = 0, camPunchZ = 0, shadowThump = 1
       if (!still && thudAge >= 0 && thudAge < 0.85) {
         const env = Math.exp(-thudAge * 6.8)
-        // Quick squash-in then heavy spring pop-out
         const squash = -Math.sin(thudAge * 24.0) * env
         const punch = Math.exp(-thudAge * 12.0)
         thudScaleX = 1 + squash * 0.22 + punch * 0.12
@@ -339,7 +543,6 @@ export default function Hero() {
         thudScaleZ = 1 + squash * 0.16
         thudZ = -punch * 0.85 + Math.sin(thudAge * 18.0) * env * 0.25
         thudSpin = env * 2.2
-        // Subtle bass-thump camera nudge
         const camEnv = Math.exp(-thudAge * 13.5)
         camPunchY = -Math.sin(thudAge * 28.0) * camEnv * 0.09
         camPunchZ = camEnv * 0.18
@@ -349,7 +552,6 @@ export default function Hero() {
       cam.position.y = camPunchY
       cam.position.z = 12 + camPunchZ
 
-      // Update 3D shockwave rings
       for (let i = 0; i < ringPool.length; i++) {
         const rp = ringPool[i]
         const age = T - rp.start - rp.delay
@@ -366,7 +568,6 @@ export default function Hero() {
         }
       }
 
-      // rests in the middle of the name, follows your pointer when you're there
       const ry = 0.5 - middle / h
       const tx = px === null ? Math.sin(T * 0.5) * W * (mob ? 0.14 : 0.16) : px * W
       const ty = px === null ? ry * H + Math.sin(T * 0.8) * 0.25 : py * H
